@@ -29,15 +29,15 @@ template <> inline void cpp_dump::write_log(std::string_view output) {
 class Solution {
 public:
   void solve() {
-    int n, k;
+    i64 n, k;
     std::cin >> n >> k;
 
-    int res = (n % k);
-
-    if (!res || !(res % 2)) {
-      std::cout << "YES" << std::endl;
+    if (n % 2 == 0) {
+      std::cout << "YES" << '\n';
+    } else if (n >= k && (n - k) % 2 == 0) {
+      std::cout << "YES" << '\n';
     } else {
-      std::cout << "NO" << std::endl;
+      std::cout << "NO" << '\n';
     }
   }
 };
