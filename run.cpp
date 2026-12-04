@@ -1,7 +1,10 @@
 #include <array>
 #include <atomic>
+#include <cctype>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
 #include <ctime>
-#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -9,8 +12,35 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include <sys/stat.h>
 
-namespace fs = std::filesystem;
+bool path_exists(const std::string &p) {
+  struct stat st;
+  return ::stat(p.c_str(), &st) == 0;
+}
+
+std::string join_path(const std::string &a, const std::string &b) {
+  if (a.empty())
+    return b;
+  if (a.back() == '/')
+    return a + b;
+  return a + "/" + b;
+}
+
+std::string base_name(const std::string &p) {
+  std::string s = p;
+  while (s.size() > 1 && s.back() == '/')
+    s.pop_back();
+  size_t pos = s.find_last_of('/');
+  return (pos == std::string::npos) ? s : s.substr(pos + 1);
+}
+
+void create_directories(const std::string &p) {
+  // mkdir -p equivalent without shell injection risk of unquoted paths
+  std::string cmd = std::string("mkdir -p \"") + p + "\"";
+  // NOLINTNEXTLINE(cert-env33-c)
+  std::system(cmd.c_str());
+}
 
 std::string get_ist_time() {
   auto now = std::time(nullptr);
@@ -39,8 +69,8 @@ std::string get_ist_time() {
   return oss.str();
 }
 
-bool is_effectively_empty(const fs::path &file_path) {
-  if (!fs::exists(file_path))
+bool is_effectively_empty(const std::string &file_path) {
+  if (!path_exists(file_path))
     return true;
   std::ifstream file(file_path);
   std::string line;
@@ -53,14 +83,14 @@ bool is_effectively_empty(const fs::path &file_path) {
   return true;
 }
 
-void create_default_files(const fs::path &folder) {
-  fs::create_directories(folder);
+void create_default_files(const std::string &folder) {
+  create_directories(folder);
 
-  fs::path code_file = folder / "code.cpp";
-  fs::path input_file = folder / "input.txt";
-  fs::path output_file = folder / "output.txt";
+  std::string code_file = join_path(folder, "code.cpp");
+  std::string input_file = join_path(folder, "input.txt");
+  std::string output_file = join_path(folder, "output.txt");
 
-  if (!fs::exists(code_file)) {
+  if (!path_exists(code_file)) {
     std::ifstream template_in("template.cpp");
     std::string code_content;
 
@@ -70,8 +100,8 @@ void create_default_files(const fs::path &folder) {
                                      " * Time: ") +
                          get_ist_time() +
                          "\n"
-                         " * Problem: " +
-                         folder.filename().string() +
+                          " * Problem: " +
+                          base_name(folder) +
                          "\n"
                          " */\n\n";
 
@@ -99,14 +129,14 @@ void create_default_files(const fs::path &folder) {
   }
 
   // Create input.txt if it doesn't exist
-  if (!fs::exists(input_file)) {
+  if (!path_exists(input_file)) {
     std::ofstream out(input_file);
     out << "1\n"; // Default: 1 test case
     out.close();
   }
 
   // Create output.txt if it doesn't exist
-  if (!fs::exists(output_file)) {
+  if (!path_exists(output_file)) {
     std::ofstream out(output_file);
     out << "\n"; // Empty expected output initially
     out.close();
@@ -128,21 +158,23 @@ void display_loader(std::atomic<bool> &loading) {
   std::cout << "\bDone! (" << seconds / 10 << "s)" << std::endl;
 }
 
-void run_tests(const fs::path &folder) {
+void run_tests(const std::string &folder) {
   // Only use input.txt and output.txt for single test case
-  fs::path input_path = folder / "input.txt";
-  fs::path output_path = folder / "output.txt";
+  std::string input_path = join_path(folder, "input.txt");
+  std::string output_path = join_path(folder, "output.txt");
   std::string input_str, result, expected, diff_str;
   std::string test_case_number = "1";
 
   // Compile the C++ program first
   bool use_online_judge = std::getenv("OJ") !=
                           nullptr; // Set OJ=1 in env to enable MONU_LOCAL_JUDGE
-  std::string compile_command = "g++-15 -std=c++23 -O2 -Wall -Wextra ";
+  std::string compile_command = "g++ -std=c++17 -O2 -Wall -Wextra -I. ";
   if (use_online_judge)
     compile_command += "-DMONU_LOCAL_JUDGE ";
+  // Also add contest root so <bits/stdc++.h> shim resolves even with OJ=1
+  // (cpp-dump include in template uses relative path, keep -I. first)
   compile_command +=
-      "-o " + folder.string() + "/code " + folder.string() + "/code.cpp";
+      "-o " + folder + "/code " + folder + "/code.cpp";
 
   std::cout << "\033[1mCompiling...\033[0m\n";
   int compile_status = std::system(compile_command.c_str());
@@ -160,7 +192,7 @@ void run_tests(const fs::path &folder) {
   input_str = input_buffer.str();
 
   // Run the program ONCE
-  std::string run_command = folder.string() + "/code < " + input_path.string();
+  std::string run_command = folder + "/code < " + input_path;
   std::array<char, 128> buffer;
   FILE *pipe = popen(run_command.c_str(), "r");
   while (fgets(buffer.data(), 128, pipe) != nullptr) {
@@ -206,7 +238,7 @@ std::cout
 if (is_effectively_empty(input_path)) {
   input_str = "No Input";
   result = "No Output";
-  expected = fs::exists(output_path) ? "See file" : "No expected output file";
+  expected = path_exists(output_path) ? "See file" : "No expected output file";
   diff_str = "No difference to show";
   std::string status_colored =
       "\033[1;43;30m Skipped \033[0m"; // Yellow background, black text
@@ -314,7 +346,7 @@ std::cout << "\033[1m=========================================================="
              "======================================================\033[0m\n";
 
 // Clean up - remove compiled program
-fs::remove(folder / "code");
+  std::remove(join_path(folder, "code").c_str());
 }
 
 int main(int argc, char *argv[]) {
@@ -325,11 +357,11 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  fs::path folder(argv[1]);
+  std::string folder(argv[1]);
   create_default_files(folder);
 
   // Check if any input.txt file is present
-  if (fs::exists(folder / "input.txt")) {
+  if (path_exists(join_path(folder, "input.txt"))) {
     std::cout << "\033[1;32mRunning tests for " << folder << "\033[0m\n";
     run_tests(folder);
   } else {

@@ -1,7 +1,22 @@
 {
     "files.autoSave": "afterDelay",
-    "editor.defaultFormatter": "ms-vscode.cpptools",
     "editor.formatOnSave": true,
+    "editor.defaultFormatter": "ms-vscode.cpptools",
+    "[python]": {
+        "editor.defaultFormatter": "astral-sh.ruff",
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+            "source.fixAll": "explicit",
+            "source.organizeImports": "explicit"
+        }
+    },
+    "[cpp]": {
+        "editor.defaultFormatter": "ms-vscode.cpptools",
+        "editor.formatOnSave": true
+    },
+    "ruff.enable": true,
+    "ruff.format.enable": true,
+    "ruff.lint.enable": true,
     "C_Cpp.clang_format_fallbackStyle": "{ BasedOnStyle: Google, IndentWidth: 4, ColumnLimit: 0}",
     "files.associations": {
         "iostream": "cpp",
