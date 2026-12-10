@@ -42,30 +42,31 @@ void create_directories(const std::string &p) {
   std::system(cmd.c_str());
 }
 
-std::string get_ist_time() {
-  auto now = std::time(nullptr);
-  auto utc = *std::gmtime(&now);
-  auto ist_hours = utc.tm_hour + 5;
-  auto ist_minutes = utc.tm_min + 30;
-  if (ist_minutes >= 60) {
-    ist_minutes -= 60;
-    ist_hours += 1;
-  }
-  if (ist_hours >= 24) {
-    ist_hours -= 24;
-  }
+std::string get_ist_datetime() {
+  // IST is UTC+5:30. Adding the offset to the timestamp (instead of only
+  // to the hour/minute fields) lets gmtime roll over to the correct
+  // day/month/year when IST is already on the next date.
+  std::time_t now = std::time(nullptr);
+  std::time_t ist = now + 5 * 3600 + 30 * 60;
+  auto utc = *std::gmtime(&ist);
 
   // Convert to 12-hour format
-  std::string ampm = (ist_hours >= 12) ? "PM" : "AM";
-  int display_hour = ist_hours;
+  std::string ampm = (utc.tm_hour >= 12) ? "PM" : "AM";
+  int display_hour = utc.tm_hour;
   if (display_hour == 0)
     display_hour = 12;
   else if (display_hour > 12)
     display_hour -= 12;
 
+  static const char *months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                                 "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+
+  // e.g. "05 Dec 2026, 02:34 PM IST"
   std::ostringstream oss;
-  oss << std::setfill('0') << std::setw(2) << display_hour << ":"
-      << std::setw(2) << ist_minutes << " " << ampm << " IST";
+  oss << std::setfill('0') << std::setw(2) << utc.tm_mday << ' '
+      << months[utc.tm_mon] << ' ' << (utc.tm_year + 1900) << ", "
+      << std::setw(2) << display_hour << ":" << std::setw(2) << utc.tm_min
+      << " " << ampm << " IST";
   return oss.str();
 }
 
@@ -98,7 +99,7 @@ void create_default_files(const std::string &folder) {
                                      " * Author: Monu Carpenter\n"
                                      " * Handle: m_o_n_u\n"
                                      " * Time: ") +
-                         get_ist_time() +
+                         get_ist_datetime() +
                          "\n"
                           " * Problem: " +
                           base_name(folder) +
