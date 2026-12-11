@@ -5,7 +5,7 @@ using u64 = unsigned long long;
 using u32 = unsigned;
 
 #ifdef MONU_LOCAL_JUDGE
-#include "../cpp-dump/cpp-dump.hpp"
+#include "cpp-dump/cpp-dump.hpp"
 #define log(...) cpp_dump(__VA_ARGS__)
 template <> inline void cpp_dump::write_log(std::string_view output) {
   std::cout << output << '\n';

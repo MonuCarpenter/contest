@@ -27,14 +27,6 @@ std::string join_path(const std::string &a, const std::string &b) {
   return a + "/" + b;
 }
 
-std::string base_name(const std::string &p) {
-  std::string s = p;
-  while (s.size() > 1 && s.back() == '/')
-    s.pop_back();
-  size_t pos = s.find_last_of('/');
-  return (pos == std::string::npos) ? s : s.substr(pos + 1);
-}
-
 void create_directories(const std::string &p) {
   // mkdir -p equivalent without shell injection risk of unquoted paths
   std::string cmd = std::string("mkdir -p \"") + p + "\"";
@@ -102,7 +94,7 @@ void create_default_files(const std::string &folder) {
                          get_ist_datetime() +
                          "\n"
                           " * Problem: " +
-                          base_name(folder) +
+                          folder +
                          "\n"
                          " */\n\n";
 
