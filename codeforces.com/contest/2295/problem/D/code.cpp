@@ -29,47 +29,22 @@ template <> inline void cpp_dump::write_log(std::string_view output) {
 class Solution {
 public:
   void solve() {
-    int len;
+    i64 len;
     std::cin >> len;
     std::string s;
     std::cin >> s;
 
-    std::set<std::pair<int, int>> store = {{0, 0}};
-    std::pair<int, int> prev = {0, 0}, next = {0, 0};
+    i64 result = 0;
+    int run_start = 0;
+    auto axis = [](char c) { return (c == 'L' || c == 'R') ? 0 : 1; };
 
-    int result = 0;
-    int power = 0;
-    for (char c : s) {
-      prev = next;
-      if (c == 'L') {
-        next.second -= std::pow(2, power);
-      } else if (c == 'R') {
-        next.second += std::pow(2, power);
-      } else if (c == 'U') {
-        next.first += std::pow(2, power);
-      } else {
-        next.first -= std::pow(2, power);
+    for (int i = 0; i < len; ++i) {
+      if (i == 0 || axis(s[i]) != axis(s[i - 1])) {
+        run_start = i;
+      } else if (s[i] != s[i - 1]) {
+        result += (i - run_start);
       }
-      power++;
-      store.insert(next);
-
-      int element_matched = 0;
-      for (auto &[x, y] : store) {
-        if (prev.first == next.first && next.first == x) {
-          if ((prev.second < y && y < next.second) ||
-              (next.second < y && y < prev.second)) {
-            element_matched++;
-          }
-        } else if (prev.second == next.second && next.second == y) {
-          if ((prev.first < x && x < next.first) ||
-              (next.first < x && x < prev.first)) {
-            element_matched++;
-          }
-        }
-      }
-      result += element_matched;
     }
-
     std::cout << result << std::endl;
   }
 };
@@ -79,7 +54,7 @@ int main() {
   std::ios::sync_with_stdio(false);
   std::cin.tie(nullptr);
 
-  int t;
+  i64 t;
   std::cin >> t;
 
   Solution sol;
