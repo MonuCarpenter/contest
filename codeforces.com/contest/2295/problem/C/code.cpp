@@ -28,7 +28,51 @@ template <> inline void cpp_dump::write_log(std::string_view output) {
 
 class Solution {
 public:
-  void solve() {}
+  void solve() {
+    i64 n, k;
+    std::cin >> n >> k;
+
+    std::vector<i64> a(n);
+    for (i64 i = 0; i < n; i++) {
+      std::cin >> a[i];
+    }
+
+    i64 max = a[0];
+    log(max);
+    std::vector<char> result;
+
+    i64 flag = 0;
+    for (i64 ele : a) {
+      log("checking for the element", ele);
+      // 2 <= 2
+      if (max <= ele) {
+        result.push_back('-');
+        max = ele;
+        // 2 <= 1 + 1
+      } else if (max <= ele + k && ((ele + k) <= (ele * k))) {
+        result.push_back('+');
+        max = ele + k;
+      } else if (max <= ele * k) {
+        result.push_back('*');
+        max = ele * k;
+      } else if (max <= ele + k) {
+        result.push_back('+');
+        max = ele + k;
+      } else {
+        flag = -1;
+        break;
+      }
+      log(result);
+    }
+
+    if (flag == -1)
+      std::cout << -1;
+    else
+      for (char ele : result) {
+        std::cout << ele;
+      }
+    std::cout << std::endl;
+  }
 };
 
 int main() {
@@ -36,7 +80,7 @@ int main() {
   std::ios::sync_with_stdio(false);
   std::cin.tie(nullptr);
 
-  int t;
+  i64 t;
   std::cin >> t;
 
   Solution sol;
